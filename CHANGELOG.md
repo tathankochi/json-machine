@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## master
 ### Fixed
 - TypeError when a JSON pointer points to a scalar which follows an array or an object in the same array
+- JSON pointer with a repeated key like `/data/data` also matched other paths like `/data/meta`
+- JSON pointer that combines `-` with an array index like `/-/0` was not found
+### Changed
+- Iteration with a JSON pointer is faster because the pointer is only compared when the current path changes
 
 <br>
 

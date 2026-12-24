@@ -140,7 +140,6 @@ class Parser implements \IteratorAggregate, PositionAware
 
         $currentPath = &$this->currentPath;
         $currentPath = [];
-        $currentPathWildcard = [];
         $pointersFound = [];
         $currentLevel = -1;
         $stack = [$currentLevel => null];
@@ -151,36 +150,35 @@ class Parser implements \IteratorAggregate, PositionAware
         $expectedType = self::OBJECT_START | self::ARRAY_START;
         $subtreeEnded = false;
         $token = null;
-        $currentPathChanged = true;
-        $jsonPointerPath = [];
-        $iteratorLevel = 0;
+        $currentPathChanged = false;
+        $jsonPointerPath = $this->getMatchingJsonPointerPath();
+        $iteratorLevel = count($jsonPointerPath);
+        $isPointerMatched = $iteratorLevel === 0;
 
         // local variables for faster name lookups
         $tokens = $this->tokensIterator;
 
         foreach ($tokens as $token) {
-            if ($currentPathChanged) {
-                $currentPathChanged = false;
-                $jsonPointerPath = $this->getMatchingJsonPointerPath();
-                $iteratorLevel = count($jsonPointerPath);
-            }
             $tokenType = $tokenTypes[$token[0]];
             if (0 == ($tokenType & $expectedType)) {
                 $this->error('Unexpected symbol', $token);
             }
             $isValue = ($tokenType | 23) == 23; // 23 = self::ANY_VALUE
             if ($inObject === false && $isValue && $currentLevel < $iteratorLevel) {
-                $currentPathChanged = ! $this->hasSingleJsonPointer;
+                $currentPathChanged = true;
                 $currentPath[$currentLevel] = isset($currentPath[$currentLevel]) ? $currentPath[$currentLevel] + 1 : 0;
-                $currentPathWildcard[$currentLevel] = preg_match('/^(?:\d+|-)$/S', $jsonPointerPath[$currentLevel]) ? '-' : $currentPath[$currentLevel];
                 array_splice($currentPath, $currentLevel + 1);
-                array_splice($currentPathWildcard, $currentLevel + 1);
+            }
+            if ($currentPathChanged) {
+                $currentPathChanged = false;
+                if ( ! $this->hasSingleJsonPointer) {
+                    $jsonPointerPath = $this->getMatchingJsonPointerPath();
+                    $iteratorLevel = count($jsonPointerPath);
+                }
+                $isPointerMatched = $this->currentPathMatchesPointer($jsonPointerPath);
             }
             if (
-                (   // array_diff may be replaced with '==' when PHP 7 stops being supported
-                    ! array_diff($jsonPointerPath, $currentPath)
-                    || ! array_diff($jsonPointerPath, $currentPathWildcard)
-                )
+                $isPointerMatched
                 && (
                     $currentLevel > $iteratorLevel
                     || (
@@ -215,11 +213,9 @@ class Parser implements \IteratorAggregate, PositionAware
                         } elseif ($currentLevel < $iteratorLevel) {
                             $key = $token;
                             $referenceToken = substr($token, 1, -1);
-                            $currentPathChanged = ! $this->hasSingleJsonPointer;
+                            $currentPathChanged = true;
                             $currentPath[$currentLevel] = $referenceToken;
-                            $currentPathWildcard[$currentLevel] = $referenceToken;
                             array_splice($currentPath, $currentLevel + 1);
-                            array_splice($currentPathWildcard, $currentLevel + 1);
                         }
                         continue 2; // a valid json chunk is not completed yet
                     }
@@ -293,10 +289,7 @@ class Parser implements \IteratorAggregate, PositionAware
                 unset($valueResult);
                 unset($value);
             }
-            if (
-                ! array_diff($jsonPointerPath, $currentPath)
-                || ! array_diff($jsonPointerPath, $currentPathWildcard)
-            ) {
+            if ($isPointerMatched) {
                 if ( ! in_array($this->matchedJsonPointer, $pointersFound, true)) {
                     $pointersFound[] = $this->matchedJsonPointer;
                 }
@@ -472,6 +465,24 @@ class Parser implements \IteratorAggregate, PositionAware
         }
 
         return array_slice($jsonPointerPath, 0, $firstNest) == array_slice($this->currentPath, 0, $firstNest);
+    }
+
+    /**
+     * Determine whether the current path leads to the element the provided JSON pointer path points to.
+     */
+    private function currentPathMatchesPointer(array $jsonPointerPath): bool
+    {
+        if (count($this->currentPath) !== count($jsonPointerPath)) {
+            return false;
+        }
+
+        foreach ($jsonPointerPath as $index => $referenceToken) {
+            if ( ! $this->pathMatchesPointer($this->currentPath[$index], $referenceToken)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

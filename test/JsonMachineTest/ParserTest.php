@@ -151,6 +151,12 @@ class ParserTest extends \PHPUnit_Framework_TestCase
             'scalar-after-array' => ['/1', '[[1,2],true]', [[true]]],
             'scalar-after-object' => ['/1', '[{"a":1},true]', [[true]]],
             'nested-scalar-after-array' => ['/list/1', '{"list":[["a"],"b"]}', [['b']]],
+            'repeated-key' => ['/data/data', '{"data":{"meta":{"page":1},"data":{"a":1}}}', [['a' => 1]]],
+            'swapped-keys' => ['/a/b', '{"b":{"a":{"c":1}},"d":1,"a":{"b":{"c":2}}}', [['c' => 2]]],
+            'swapped-indices' => ['/1/0', '[[1,2],[3,4]]', [[3]]],
+            'repeated-index' => ['/0/0', '[[1,2],[3,4]]', [[1]]],
+            'wildcard-before-index' => ['/-/0', '[[1,2],[3,4]]', [[1], [1 => 3]]],
+            'wildcard-after-index' => ['/1/-/a', '[[{"a":1}],[{"a":2},{"a":3}]]', [['a' => 2], ['a' => 3]]],
         ];
     }
 
