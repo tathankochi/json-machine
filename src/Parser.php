@@ -458,13 +458,17 @@ class Parser implements \IteratorAggregate, PositionAware
      */
     private function inJsonPointer(): bool
     {
-        $jsonPointerPath = $this->paths[$this->matchedJsonPointer];
+        foreach ($this->paths as $jsonPointerPath) {
+            if (($firstNest = array_search('-', $jsonPointerPath)) === false) {
+                continue;
+            }
 
-        if (($firstNest = array_search('-', $jsonPointerPath)) === false) {
-            return false;
+            if (array_slice($jsonPointerPath, 0, $firstNest) == array_slice($this->currentPath, 0, $firstNest)) {
+                return true;
+            }
         }
 
-        return array_slice($jsonPointerPath, 0, $firstNest) == array_slice($this->currentPath, 0, $firstNest);
+        return false;
     }
 
     /**

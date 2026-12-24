@@ -157,6 +157,16 @@ class ParserTest extends \PHPUnit_Framework_TestCase
             'repeated-index' => ['/0/0', '[[1,2],[3,4]]', [[1]]],
             'wildcard-before-index' => ['/-/0', '[[1,2],[3,4]]', [[1], [1 => 3]]],
             'wildcard-after-index' => ['/1/-/a', '[[{"a":1}],[{"a":2},{"a":3}]]', [['a' => 2], ['a' => 3]]],
+            'pointer-is-the-end-of-another-pointer' => [
+                ['/data', '/links/data'],
+                '{"links":{"data":{"a":1}},"data":{"b":2}}',
+                [['a' => 1], ['b' => 2]],
+            ],
+            'wildcard-continues-after-all-pointers-were-found' => [
+                ['/0/id', '/-/name'],
+                '[{"id":1,"name":"a","age":1},{"name":"b"}]',
+                [['id' => 1], ['name' => 'a'], ['name' => 'b']],
+            ],
         ];
     }
 

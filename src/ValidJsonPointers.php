@@ -77,8 +77,8 @@ final class ValidJsonPointers
                     continue;
                 }
                 if ($jsonPointerA === $jsonPointerB
-                    || self::str_contains("$jsonPointerA/", "$jsonPointerB/")
-                    || self::str_contains("$jsonPointerA/", self::wildcardify("$jsonPointerB/"))
+                    || self::str_starts_with("$jsonPointerA/", "$jsonPointerB/")
+                    || self::str_starts_with("$jsonPointerA/", self::wildcardify("$jsonPointerB/"))
                 ) {
                     throw new InvalidArgumentException(
                         sprintf(
@@ -100,8 +100,8 @@ final class ValidJsonPointers
     /**
      * @see https://github.com/symfony/polyfill/blob/v1.24.0/src/Php80/Php80.php
      */
-    public static function str_contains(string $haystack, string $needle): bool
+    public static function str_starts_with(string $haystack, string $needle): bool
     {
-        return '' === $needle || false !== strpos($haystack, $needle);
+        return 0 === strncmp($haystack, $needle, strlen($needle));
     }
 }
